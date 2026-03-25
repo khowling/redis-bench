@@ -1,0 +1,22 @@
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Azure
+*.tfstate
+*.tfstate.backup
+.azure/
+
+# Results
+results/
+*.json
+
+# Secrets
+*.env
+.env.*

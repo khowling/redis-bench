@@ -1,0 +1,70 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: memtier-hset
+  namespace: default
+spec:
+  completions: 4
+  parallelism: 4
+  backoffLimit: 2
+  template:
+    metadata:
+      labels:
+        app: memtier-bench
+        mode: hset
+    spec:
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      nodeSelector:
+        workload: benchmark
+      tolerations:
+        - key: workload
+          operator: Equal
+          value: benchmark
+          effect: NoSchedule
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchExpressions:
+                  - key: app
+                    operator: In
+                    values:
+                      - memtier-bench
+              topologyKey: kubernetes.io/hostname
+      containers:
+        - name: memtier
+          image: "${ACR_LOGIN_SERVER}/memtier-bench:latest"
+          env:
+            - name: REDIS_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: bench-config
+                  key: REDIS_HOST
+            - name: REDIS_PORT
+              value: "10000"
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: bench-secret
+                  key: REDIS_PASSWORD
+            - name: BENCHMARK_MODE
+              value: "hset"
+            - name: THREADS
+              value: "4"
+            - name: CLIENTS
+              value: "50"
+            - name: PIPELINE
+              value: "10"
+            - name: DATA_SIZE
+              value: "256"
+            - name: TEST_TIME
+              value: "120"
+          resources:
+            requests:
+              cpu: "3"
+              memory: "4Gi"
+            limits:
+              cpu: "3500m"
+              memory: "8Gi"
+      restartPolicy: Never
